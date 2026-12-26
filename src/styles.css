@@ -418,10 +418,6 @@ input:focus, select:focus, textarea:focus { border-color: #1675c3; box-shadow: 0
 .notif-body { color: #4c5466; font-size: 13px; margin-top: 2px; white-space: pre-wrap; }
 .notif-time { color: var(--muted); font-size: 11px; margin-top: 4px; }
 
-/* call popup */
-.call-pop { position: fixed; right: 20px; bottom: 20px; z-index: 300; width: 400px; display: flex; align-items: center; gap: 12px; background: #093e53; color: #fff; padding: 14px 16px; border-radius: 10px; box-shadow: 0 12px 40px #0006; }
-.call-pop.ended { background: #fff; color: var(--text); border: 1px solid var(--border); }
-.call-pop .ring { width: 40px; height: 40px; border-radius: 50%; background: #00a879; display: flex; align-items: center; justify-content: center; animation: ring 1.2s ease-in-out infinite; flex-shrink: 0; }
 @keyframes ring { 0%, 100% { box-shadow: 0 0 0 0 #00a87988; } 50% { box-shadow: 0 0 0 10px #00a87900; } }
 .muted-light { color: #ffffffaa; }
 .icon-btn.light { color: #fff; }
@@ -668,24 +664,36 @@ a.link { cursor: pointer; }
 .lc-logo { width: 54px; height: 54px; border-radius: 50%; background: #f0f3f6; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .lc-card-sec { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 
-/* Outgoing call panel (Bigin telephony widget) */
-.call-panel { position: fixed; right: 20px; bottom: 20px; z-index: 300; width: 340px; background: #fff; border: 1px solid var(--border, #e0e9ee); border-radius: 8px; box-shadow: 0 10px 32px rgba(9, 62, 83, .28); overflow: hidden; font-size: 13px; }
-.call-panel .cp-head { display: flex; align-items: center; gap: 8px; background: #093e53; color: #fff; padding: 9px 10px 9px 14px; font-weight: 600; }
-.call-panel .cp-dot { width: 8px; height: 8px; border-radius: 50%; background: #22b073; box-shadow: 0 0 0 3px #22b07355; animation: cpblink 1.4s ease-in-out infinite; }
-@keyframes cpblink { 50% { box-shadow: 0 0 0 6px #22b07300; } }
-.call-panel .cp-time { font-variant-numeric: tabular-nums; font-weight: 500; opacity: .9; margin-right: 4px; }
-.call-panel .cp-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-.call-panel .cp-who { display: flex; align-items: center; gap: 10px; }
-.call-panel .cp-avatar { width: 38px; height: 38px; border-radius: 50%; background: #d9efff; color: #1675c3; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; flex-shrink: 0; }
-.call-panel .cp-name { font-weight: 600; color: #1675c3; cursor: pointer; font-size: 14px; }
-.call-panel div.cp-name { color: #212452; cursor: default; }
-.call-panel .cp-status { display: flex; align-items: center; gap: 8px; background: #f3faf6; color: #149d63; border-radius: 6px; padding: 8px 10px; font-size: 12px; }
-.call-panel .cp-ring { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(#22b073, #149d63); color: #fff; display: flex; align-items: center; justify-content: center; animation: ring 1.2s ease-in-out infinite; }
-.call-panel .cp-label { font-size: 12px; color: #6b7c93; margin-bottom: -4px; }
-.call-panel textarea { width: 100%; resize: vertical; border: 1px solid #e0e9ee; border-radius: 4px; padding: 8px; font: inherit; }
-.call-panel textarea:focus { outline: none; border-color: #1675c3; }
-.call-panel .cp-foot { display: flex; justify-content: flex-end; gap: 8px; }
-.call-panel.min { width: 260px; }
+/* Call pop-up (Bigin telephony widget) */
+.call-panel { position: fixed; right: 0; bottom: 0; z-index: 300; width: 446px; background: #fff; border: 1px solid #d5dbe0; border-radius: 6px 6px 0 0; box-shadow: 0 0 14px #0000008c; font-size: 14px; color: #212129; }
+.call-panel .cp-head { position: relative; display: flex; align-items: center; gap: 10px; min-height: 80px; padding: 12px 60px 12px 15px; background: linear-gradient(100deg, #111, #2b2b2c 45%, #6c6c6d); color: #fff; border-radius: 5px 5px 0 0; }
+.call-panel .cp-avatar { width: 50px; height: 50px; border-radius: 50%; background: #f7c873; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+.call-panel .cp-title { min-width: 0; flex: 1; }
+.call-panel .cp-line { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+.call-panel .cp-name { color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.call-panel a.cp-name { cursor: pointer; }
+.call-panel .cp-sub { margin-top: 4px; font-variant-numeric: tabular-nums; }
+.call-panel .cp-end { color: #f0483e; white-space: pre; font-variant-numeric: tabular-nums; }
+.call-panel .cp-more { width: 17px; height: 17px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #333; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.call-panel .cp-ctl { position: absolute; top: 4px; right: 30px; padding: 4px; border: 0; background: none; color: #fff; cursor: pointer; display: flex; }
+.call-panel .cp-ctl + .cp-ctl { right: 5px; }
+.call-panel.ended .cp-head { min-height: 42px; padding-top: 6px; padding-bottom: 6px; }
+.call-panel.ended .cp-avatar { width: 30px; height: 30px; font-size: 14px; }
+.call-panel .cp-info { padding: 18px 20px 24px; }
+.call-panel .cp-info h4 { margin: 0 0 14px; font-size: 14px; font-weight: 600; }
+.call-panel .cp-row { display: flex; gap: 23px; padding: 8px 0; }
+.call-panel .cp-row span { width: 122px; text-align: right; color: #5b6b7f; flex-shrink: 0; }
+.call-panel .cp-row b { font-weight: 400; min-width: 0; overflow-wrap: anywhere; }
+.call-panel textarea { display: block; width: 100%; box-sizing: border-box; border: 0; background: #fff; color: inherit; padding: 10px; font: inherit; resize: vertical; }
+.call-panel textarea:focus { outline: none; }
+.call-panel .cp-desc { border-top: 1px solid #ccd3da; }
+.call-panel .cp-disp { margin: 16px; border: 1px solid #ccd3da; border-radius: 4px; }
+.call-panel .cp-disp-h { padding: 10px; background: #eef2fe; font-size: 15px; font-weight: 500; }
+.call-panel .cp-disp label { display: block; padding: 10px 10px 0; font-weight: 500; }
+.call-panel .cp-disp textarea { padding-top: 6px; border-bottom: 1px solid #ccd3da; }
+.call-panel .cp-disp textarea:focus { border-bottom-color: #0a84f5; }
+.call-panel .cp-disp-f { padding: 13px 24px; }
+.call-panel .cp-disp-f button { border: 0; border-radius: 4px; background: #0091ff; box-shadow: inset 0 -2px #0676d8; color: #fff; font: inherit; font-weight: 600; padding: 5px 15px; cursor: pointer; }
 
 /* Bigin filter panel */
 .filter-panel.bigin-fp { width: 330px; background: #fff; }
@@ -890,7 +898,7 @@ a.link { cursor: pointer; }
   .settings-body { padding: 12px; }
   .modal { width: 100% !important; max-width: 100% !important; height: 100dvh; max-height: 100dvh; border-radius: 0; }
   .drawer { width: 100% !important; }
-  .call-panel, .call-pop { left: 8px; right: 8px; bottom: 66px; width: auto; }
+  .call-panel { left: 8px; right: 8px; bottom: 66px; width: auto; }
   .dash-tabs { overflow-x: auto; white-space: nowrap; padding: 0 8px; }
   .charts, .dc-grid { grid-template-columns: 1fr !important; }
   .dc-editor { grid-template-columns: 1fr; }

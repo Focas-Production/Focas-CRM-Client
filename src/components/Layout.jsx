@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Kanban, Contact, Building2, Package, CalendarCheck, LayoutDashboard, Settings, Search, Plus, LogOut, KeyRound,
-  ChevronDown, ChevronUp, Triangle, Bell, CheckSquare, PhoneIncoming, PhoneOutgoing, PhoneOff, X, Radio,
+  ChevronDown, ChevronUp, Triangle, Bell, CheckSquare, X, Radio, User, Minus, MoreHorizontal,
   PhoneMissed, Phone, MessageCircle, FileText, Megaphone, UserCheck, CalendarClock,
 } from 'lucide-react';
 import { api } from '../api';
@@ -172,99 +172,80 @@ function ProfileDrawer({ onClose }) {
 function useTimer(from, to) {
   const [, tick] = useState(0);
   useEffect(() => {
-    if (to) return undefined;
+    if (to || !from) return undefined;
     const t = setInterval(() => tick((n) => n + 1), 1000);
     return () => clearInterval(t);
-  }, [to]);
+  }, [from, to]);
   const sec = Math.max(0, Math.floor(((to || Date.now()) - from) / 1000));
   return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 }
 
-// Bigin-style outgoing call panel (bottom right)
-function OutgoingCall({ call, setCall }) {
-  const { toast } = useApp();
+// Bigin's call pop-up (bottom right): Contact Info while it rings, Call Description during the call, Call Disposition after it.
+// Answering and hanging up happen in the TeleCMI app.
+function CallPopup() {
+  const { call, setCall, saveCallNotes, closeCall, toast } = useApp();
   const nav = useNavigate();
-  const [notes, setNotes] = useState('');
   const [min, setMin] = useState(false);
   const [saving, setSaving] = useState(false);
-  const time = useTimer(call.startedAt, call.endedAt);
-  const name = call.contact?.name || call.number;
-  const link = call.contact ? `/${call.contact.module === 'Accounts' ? 'companies' : 'contacts'}/${call.contact.id}` : null;
-  const save = async () => {
+  const time = useTimer(call?.startedAt, call?.endedAt);
+  const id = call?.key || call?.callId;
+  useEffect(() => setMin(false), [id]);
+  if (!call) return null;
+  const { contact, status } = call;
+  const ended = status === 'ended';
+  const waiting = status === 'ringing' || status === 'dialing';
+  const name = contact?.name || call.number;
+  const link = contact ? `/${contact.module === 'Accounts' ? 'companies' : 'contacts'}/${contact.id}` : null;
+  const finish = async (close) => {
     setSaving(true);
     try {
-      if (notes.trim()) await api.patch(`/records/Calls/${call.callId}`, { Description: notes.trim() });
-      toast('Call logged', 'success');
-      setCall(null);
+      await saveCallNotes(call);
+      if (close) closeCall(call);
     } catch (e) {
       toast(e.message, 'error');
     } finally {
       setSaving(false);
     }
   };
+  const notes = (
+    <textarea rows={4} value={call.notes || ''} placeholder={ended ? '' : 'Call Description'} onChange={(e) => { const v = e.target.value; setCall((c) => c && { ...c, notes: v }); }} />
+  );
   return (
-    <div className={`call-panel${min ? ' min' : ''}`}>
+    <div className={`call-panel${ended ? ' ended' : ''}`}>
       <div className="cp-head">
-        <span className="cp-dot" />
-        <span className="grow">{call.status === 'ended' ? 'Call ended' : 'Outgoing call'}</span>
-        <span className="cp-time">{time}</span>
-        <button className="icon-btn light" title={min ? 'Expand' : 'Minimise'} onClick={() => setMin(!min)}>{min ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>
-        <button className="icon-btn light" title="Close" onClick={() => setCall(null)}><X size={16} /></button>
+        <span className="cp-avatar">{contact ? String(name).charAt(0).toUpperCase() : <User size={ended ? 16 : 24} />}</span>
+        <div className="cp-title">
+          <div className="cp-line">
+            {link ? <a className="cp-name" onClick={() => nav(link)}>{name}</a> : <span className="cp-name">{name}</span>}
+            {ended && call.startedAt && <span className="cp-end"> - {time}</span>}
+            {!contact && (
+              <Dropdown trigger={<button className="cp-more" title="More"><MoreHorizontal size={13} /></button>}>
+                <div className="dd-item" data-close onClick={() => nav(`/contacts?new=${encodeURIComponent(call.number)}`)}>Create New Contact</div>
+              </Dropdown>
+            )}
+          </div>
+          {!ended && <div className="cp-sub">{waiting ? 'Calling...' : time}</div>}
+        </div>
+        <button className="cp-ctl" title={min ? 'Expand' : 'Minimize'} onClick={() => setMin(!min)}>{min ? <ChevronUp size={16} /> : <Minus size={16} />}</button>
+        <button className="cp-ctl" title="Close" disabled={saving} onClick={() => finish(true)}><X size={15} /></button>
       </div>
-      {!min && (
-        <div className="cp-body">
-          <div className="cp-who">
-            <span className="cp-avatar">{String(name).replace(/^\+/, '').charAt(0).toUpperCase()}</span>
-            <div className="grow">
-              {link ? <a className="cp-name" onClick={() => nav(link)}>{name}</a> : <div className="cp-name">{name}</div>}
-              <div className="small muted">{call.number}</div>
-            </div>
-          </div>
-          <div className="cp-status">
-            {call.status === 'ended' ? <><PhoneOff size={14} /> The call has ended</> : <><span className="cp-ring"><PhoneOutgoing size={13} /></span> Calling… answer on your TeleCMI phone</>}
-          </div>
-          <label className="cp-label">Call notes</label>
-          <textarea rows={4} value={notes} placeholder="Write what was discussed" onChange={(e) => setNotes(e.target.value)} />
-          <div className="cp-foot">
-            <button className="btn" onClick={() => { nav(`/calls/${call.callId}`); setCall(null); }}>View call</button>
-            <button className="btn primary" disabled={saving} onClick={save}>Save</button>
-          </div>
+      {!min && waiting && (
+        <div className="cp-info">
+          <h4>Contact Info</h4>
+          {[['Contact Owner', contact?.owner], ['Email', contact?.email], ['Phone', contact ? contact.phone : call.number], ['Mobile', contact?.mobile]].map(([l, v]) => (
+            <div key={l} className="cp-row"><span>{l}</span><b>{v}</b></div>
+          ))}
         </div>
       )}
-    </div>
-  );
-}
-
-function CallPopup() {
-  const { call, setCall } = useApp();
-  const nav = useNavigate();
-  if (!call) return null;
-  if (call.direction === 'out') return <OutgoingCall call={call} setCall={setCall} />;
-  const link = call.contact ? `/${call.contact.module === 'Accounts' ? 'companies' : 'contacts'}/${call.contact.id}` : null;
-  if (call.status === 'ended') {
-    return (
-      <div className="call-pop ended">
-        <PhoneOff size={18} />
-        <div className="grow">
-          <b>Call ended</b>
-          <div className="small">{call.related?.name || call.number} — add notes or the call result</div>
+      {!min && !ended && status !== 'ringing' && <div className="cp-desc">{notes}</div>}
+      {!min && ended && (
+        <div className="cp-disp">
+          <div className="cp-disp-h">Call Disposition</div>
+          <label>Description</label>
+          {notes}
+          <div className="cp-disp-f"><button disabled={saving} onClick={() => finish(true)}>Done</button></div>
         </div>
-        <button className="btn sm primary" onClick={() => { nav(`/calls/${call.callId}`); setCall(null); }}>Open call</button>
-        <button className="icon-btn" onClick={() => setCall(null)}><X size={16} /></button>
-      </div>
-    );
-  }
-  return (
-    <div className="call-pop">
-      <div className="ring"><PhoneIncoming size={20} /></div>
-      <div className="grow">
-        <div className="small muted-light">Incoming call</div>
-        <b>{call.contact?.name || call.number}</b>
-        <div className="small">{call.number}{call.contact?.owner ? ` · Owner: ${call.contact.owner}` : ''}</div>
-      </div>
-      {link ? <button className="btn sm primary" onClick={() => { nav(link); setCall(null); }}>View contact</button>
-        : <button className="btn sm primary" onClick={() => { nav(`/contacts?new=${encodeURIComponent(call.number)}`); setCall(null); }}>Create contact</button>}
-      <button className="icon-btn light" onClick={() => setCall(null)}><X size={16} /></button>
+      )}
     </div>
   );
 }

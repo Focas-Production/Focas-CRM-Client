@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, API_BASE } from '../api';
+import { nextCall, unsaved } from './callState';
 
 const Ctx = createContext(null);
 
@@ -10,6 +11,7 @@ export function AppProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const [notifications, setNotifications] = useState({ unread: 0, unreadSignals: 0, unreadReminders: 0, items: [] });
   const [call, setCall] = useState(null); // live call pop-up
+  const closedCalls = useRef(new Set());
   const listeners = useRef(new Set());
 
   const toast = useCallback((msg, type = 'success', ms = 3500) => {
@@ -63,9 +65,7 @@ export function AppProvider({ children }) {
     });
     es.addEventListener('call', (e) => {
       const c = JSON.parse(e.data);
-      if (c.status === 'ringing') setCall(c);
-      else if (c.status === 'ended') setCall((cur) => (cur?.direction === 'out' && cur.callId === c.callId ? { ...cur, status: 'ended', endedAt: Date.now() } : { ...c, status: 'ended' }));
-      else setCall((cur) => (cur && cur.status === 'ringing' && cur.direction !== 'out' ? null : cur));
+      setCall((cur) => nextCall(cur, c, closedCalls.current));
     });
     es.addEventListener('whatsapp', (e) => listeners.current.forEach((fn) => fn('whatsapp', JSON.parse(e.data))));
     const close = () => es.close();
@@ -132,6 +132,20 @@ export function AppProvider({ children }) {
   );
   const perm = useCallback((key) => !!(user?.superAdmin || user?.perms?.[key]), [user]);
 
+  // Call pop-up: save the description, close
+  const saveCallNotes = useCallback(async (c) => {
+    if (!unsaved(c)) return;
+    const text = (c.notes || '').trim();
+    if (c.direction === 'in' && c.key) await api.post('/integrations/telecmi/notes', { key: c.key, description: text });
+    else await api.patch(`/records/Calls/${c.callId}`, { Description: text });
+    setCall((cur) => (cur && cur.key === c.key && cur.callId === c.callId ? { ...cur, saved: text } : cur));
+  }, []);
+  const closeCall = useCallback((c) => {
+    if (c?.key) closedCalls.current.add(c.key);
+    if (c?.callId) closedCalls.current.add(c.callId);
+    setCall(null);
+  }, []);
+
   // Click-to-call through TeleCMI
   const dialing = useRef(0);
   const dial = useCallback(
@@ -140,20 +154,21 @@ export function AppProvider({ children }) {
       if (Date.now() - dialing.current < 15000) return toast('A call is already being placed. Wait a few seconds before trying again.', 'info', 4000);
       dialing.current = Date.now();
       try {
+        await saveCallNotes(call); // keep what was typed for the previous call
         const { data } = await api.post('/integrations/telecmi/call', { phone, recordId: ref.id, module: ref.module });
-        setCall({ direction: 'out', status: 'dialing', callId: data.callId, number: data.number || phone, contact: data.related, startedAt: Date.now() });
+        setCall({ direction: 'out', status: 'dialing', callId: data.callId, number: data.number || phone, contact: data.contact || data.related });
       } catch (e) {
         dialing.current = 0;
         toast(e.message, 'error', 6000);
       }
     },
-    [meta, toast]
+    [meta, toast, call, saveCallNotes]
   );
 
   const value = useMemo(
     () => ({
       user, setUser, meta, setMeta, refreshMeta, login, loginMfa, completeMfaSetup, logout, acceptToken, loading, toast, toasts, savePref, loadMe,
-      can, perm, isAdmin: !!user?.isAdmin, notifications, setNotifications, loadNotifications, call, setCall, dial, onLive,
+      can, perm, isAdmin: !!user?.isAdmin, notifications, setNotifications, loadNotifications, call, setCall, saveCallNotes, closeCall, dial, onLive,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [user, meta, loading, toasts, toast, refreshMeta, savePref, can, perm, notifications, call, dial, onLive]

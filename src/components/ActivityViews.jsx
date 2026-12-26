@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowUpRight, ArrowDownLeft, Plus, ChevronDown, Flag, CheckCircle2, Pencil, MoreVertical, Trash2, Phone, Upload, ChevronUp, Download,
+  ArrowLeft, ArrowUpRight, ArrowDownLeft, TrendingUp, Plus, ChevronDown, Flag, CheckCircle2, Pencil, MoreVertical, Trash2, Phone, Upload, ChevronUp, Download,
 } from 'lucide-react';
 import { api, downloadUrl } from '../api';
 import { MODULE_TO_SLUG, useApp } from '../store/AppContext';
@@ -47,7 +47,7 @@ const who = (a) => a.Who_Id?.name || a.Related_To?.name || '';
 
 function CallDir({ c }) {
   if (c.Call_Type === 'Inbound') return <ArrowDownLeft size={14} className="dir in" />;
-  if (c.Call_Type === 'Missed') return <ArrowUpRight size={14} className="dir missed" />;
+  if (c.Call_Type === 'Missed') return <TrendingUp size={14} className="dir missed" />;
   return <ArrowUpRight size={14} className="dir out" />;
 }
 
