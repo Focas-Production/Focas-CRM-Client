@@ -97,7 +97,7 @@ export function WhatsAppPanel({ module, record }) {
   useEffect(() => onLive((kind, d) => kind === 'whatsapp' && d.recordId === record.id && load()), [onLive, record.id, load]);
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'nearest' }); }, [msgs]);
 
-  if (!meta.channels?.whatsapp) return <Empty title="WhatsApp is not connected">An admin can connect WATI in Settings → Channels → Messages.</Empty>;
+  if (!meta.channels?.whatsapp) return <Empty title="WhatsApp is not connected">An admin can connect it in Settings → Channels → Messages.</Empty>;
 
   const loadTemplates = async () => {
     try {

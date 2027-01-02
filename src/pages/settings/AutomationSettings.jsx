@@ -410,7 +410,7 @@ function WorkflowEditor({ wf, setWf, onSave, onClose }) {
           )}
           {a.type === 'send_whatsapp' && (
             <div className="form-grid">
-              <div className="form-row"><label>WATI template name</label><input value={a.templateName || ''} onChange={(e) => setA(i, { templateName: e.target.value })} /></div>
+              <div className="form-row"><label>WhatsApp template name</label><input value={a.templateName || ''} onChange={(e) => setA(i, { templateName: e.target.value })} /></div>
               <div className="form-row"><label>Parameters (name=value per line, merge fields allowed)</label>
                 <textarea rows={3} value={(a.parameters || []).map((p) => `${p.name}=${p.value}`).join('\n')} onChange={(e) => setA(i, { parameters: e.target.value.split('\n').filter((l) => l.includes('=')).map((l) => ({ name: l.split('=')[0].trim(), value: l.slice(l.indexOf('=') + 1).trim() })) })} />
               </div>

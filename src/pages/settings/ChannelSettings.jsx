@@ -153,17 +153,19 @@ function AgentRow({ u, mode, agents, appId, onSaved }) {
   );
 }
 
-// ---------------- Messages (WhatsApp via WATI) ----------------
+// ---------------- Messages (WhatsApp via WATI or our FOCAS CRM) ----------------
 export function MessagesSettings() {
   const { toast, refreshMeta } = useApp();
   const [c, setC, save] = useSetting('whatsapp');
   if (!c) return null;
+  const wacrm = c.provider === 'wacrm';
+  const set = (key) => (e) => setC({ ...c, [key]: e.target.value });
   const test = async () => {
     try {
       if (!(await save())) return;
       refreshMeta();
       const { data } = await api.post('/integrations/whatsapp/test');
-      toast(`Connected to WATI — ${data.templates} approved template(s)`);
+      toast(`Connected to ${wacrm ? 'FOCAS CRM' : 'WATI'} — ${data.templates} approved template(s)`);
     } catch (e) {
       toast(e.message, 'error', 7000);
     }
@@ -171,13 +173,26 @@ export function MessagesSettings() {
   return (
     <div className="settings-page">
       <h2 className="page-title">Messages</h2>
-      <IntegrationCard icon={<MessageCircle size={40} />} color="#25d366" name="WhatsApp (WATI)" installed={c.enabled}
+      <IntegrationCard icon={<MessageCircle size={40} />} color="#25d366" name={`WhatsApp (${wacrm ? 'FOCAS CRM' : 'WATI'})`} installed={c.enabled}
         desc="Chat with contacts on WhatsApp from the contact page, send approved templates from workflows, and log incoming messages." onDetails={() => {}} onToggle={async () => { await save({ enabled: false }); refreshMeta(); }} />
       <div className="card narrow-wide">
         <Toggle checked={c.enabled} onChange={(v) => setC({ ...c, enabled: v })} label="Enable WhatsApp" />
         <div className="form-grid" style={{ marginTop: 12 }}>
-          <div className="form-row"><label>WATI API endpoint (WATI → API Docs, e.g. https://live-mt-server.wati.io/123456)</label><input value={c.apiEndpoint} onChange={(e) => setC({ ...c, apiEndpoint: e.target.value })} /></div>
-          <div className="form-row"><label>Access token</label><input type="password" value={c.token} onChange={(e) => setC({ ...c, token: e.target.value })} /></div>
+          <div className="form-row"><label>Send and receive through</label>
+            <select value={wacrm ? 'wacrm' : 'wati'} onChange={set('provider')}><option value="wati">WATI</option><option value="wacrm">FOCAS CRM (our own)</option></select>
+          </div>
+          {wacrm ? (
+            <>
+              <div className="form-row"><label>FOCAS CRM address</label><input value={c.wacrmUrl || ''} placeholder="https://wa.focasedu.online" onChange={set('wacrmUrl')} /></div>
+              <div className="form-row"><label>API key (from the workspace of this number, with the messages:send permission)</label><input type="password" autoComplete="new-password" value={c.wacrmApiKey || ''} onChange={set('wacrmApiKey')} /></div>
+              <div className="form-row"><label>Webhook secret (shown there when you add the webhook below)</label><input type="password" autoComplete="new-password" value={c.wacrmWebhookSecret || ''} onChange={set('wacrmWebhookSecret')} /></div>
+            </>
+          ) : (
+            <>
+              <div className="form-row"><label>WATI API endpoint (WATI → API Docs, e.g. https://live-mt-server.wati.io/123456)</label><input value={c.apiEndpoint} onChange={set('apiEndpoint')} /></div>
+              <div className="form-row"><label>Access token</label><input type="password" value={c.token} onChange={set('token')} /></div>
+            </>
+          )}
         </div>
         <Toggle checked={c.autoCreateContact} onChange={(v) => setC({ ...c, autoCreateContact: v })} label="Create a contact when a new number messages you" />
         <div className="row gap" style={{ marginTop: 14 }}>
@@ -187,7 +202,7 @@ export function MessagesSettings() {
       </div>
       <div className="card narrow-wide">
         <h4>Incoming messages webhook</h4>
-        <p className="muted small">In WATI: Webhooks → Add webhook → event “Message Received”, paste this URL.</p>
+        <p className="muted small">{wacrm ? 'In the FOCAS CRM: add a webhook with the events message.received and message.status_updated, paste this URL, then copy its secret into the box above.' : 'In WATI: Webhooks → Add webhook → event “Message Received”, paste this URL.'}</p>
         <CopyField label="Webhook URL" value={c.webhookUrl} />
       </div>
     </div>
